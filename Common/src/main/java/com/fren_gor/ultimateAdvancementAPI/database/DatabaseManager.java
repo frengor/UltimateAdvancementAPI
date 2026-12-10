@@ -365,15 +365,25 @@ public final class DatabaseManager {
      */
     private void loadPlayerMainFunction(final @NotNull UUID uuid, final @NotNull String name) throws SQLException {
         Entry<TeamProgression, Boolean> entry = loadOrRegisterPlayer(uuid, name);
-        final TeamProgression pro = entry.getKey();
+        final TeamProgression loaded = entry.getKey();
         registerForJoinEvent(uuid, player -> {
-            callEventCatchingExceptions(new PlayerLoadingCompletedEvent(player, pro));
-            if (entry.getValue()) {
-                callEventCatchingExceptions(new AsyncTeamUpdateEvent(pro, uuid, Action.JOIN));
-                callEventCatchingExceptions(new TeamUpdateEvent(pro, uuid, TeamUpdateEvent.Action.JOIN));
+            // This runs later, so the team may have been unloaded or changed
+            final TeamProgression current;
+            synchronized (DatabaseManager.this) {
+                current = progressionCache.get(uuid);
+            }
+            if (current == null || !current.isValid()) {
+                return; // The player is no longer loaded
+            }
+
+            callEventCatchingExceptions(new PlayerLoadingCompletedEvent(player, current));
+            // Skip the JOIN events if the player has changed team in the meantime
+            if (entry.getValue() && current == loaded) {
+                callEventCatchingExceptions(new AsyncTeamUpdateEvent(current, uuid, Action.JOIN));
+                callEventCatchingExceptions(new TeamUpdateEvent(current, uuid, TeamUpdateEvent.Action.JOIN));
             }
             main.updatePlayer(player);
-            CompletableFuture.runAsync(() -> processUnredeemed(player, pro));
+            CompletableFuture.runAsync(() -> processUnredeemed(player, current));
         });
     }
 
@@ -1154,9 +1164,11 @@ public final class DatabaseManager {
             } catch (Exception e) {
                 return new ObjectResult<>(e);
             }
+            if (option.option != Option.DONT_CACHE) {
+                t.inCache.set(true); // Set TeamProgression valid before it becomes visible in the cache
+            }
             handleCacheFreeingOption(uuid, t, option); // Direct caching and handle requests
             if (option.option != Option.DONT_CACHE) {
-                t.inCache.set(true); // Set TeamProgression valid
                 callEventCatchingExceptions(new AsyncTeamLoadEvent(t));
                 runSync(main, () -> callEventCatchingExceptions(new TeamLoadEvent(t)));
             }
