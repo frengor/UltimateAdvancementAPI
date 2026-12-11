@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class AdvancementUtils {
 
@@ -46,6 +47,8 @@ public class AdvancementUtils {
     public static final MinecraftKeyWrapper ROOT_KEY, NOTIFICATION_KEY;
     private static final String ADV_DESCRIPTION = "\n§7A notification.";
     private static final AdvancementWrapper ROOT;
+
+    private static final boolean FOLIA = isFolia();
 
     static {
         try {
@@ -261,7 +264,33 @@ public class AdvancementUtils {
     public static void runSync(@NotNull Plugin plugin, long delay, @NotNull Runnable runnable) {
         Preconditions.checkNotNull(plugin, "Plugin is null.");
         Preconditions.checkNotNull(runnable, "Runnable is null.");
-        Bukkit.getScheduler().scheduleSyncDelayedTask(plugin, runnable, delay);
+        if (FOLIA) {
+            runOnGlobalRegion(plugin, delay, runnable);
+        } else {
+            Bukkit.getScheduler().scheduleSyncDelayedTask(plugin, runnable, delay);
+        }
+    }
+
+    private static boolean isFolia() {
+        try {
+            Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
+
+    // Reflection is used since the Folia API is not available when compiling against Spigot
+    private static void runOnGlobalRegion(@NotNull Plugin plugin, long delay, @NotNull Runnable runnable) {
+        try {
+            Object scheduler = Bukkit.class.getMethod("getGlobalRegionScheduler").invoke(null);
+            Consumer<Object> task = ignored -> runnable.run();
+            Class.forName("io.papermc.paper.threadedregions.scheduler.GlobalRegionScheduler")
+                .getMethod("runDelayed", Plugin.class, Consumer.class, long.class)
+                .invoke(scheduler, plugin, task, Math.max(1, delay)); // Folia requires a delay of at least 1 tick
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @NotNull
