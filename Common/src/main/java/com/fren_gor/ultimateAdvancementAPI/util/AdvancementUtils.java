@@ -161,6 +161,39 @@ public class AdvancementUtils {
         VanillaAdvancementDisablerWrapper.disableVanillaAdvancements(false, true);
     }
 
+    /**
+     * Guesses the background texture path of a block, to be used in a RootAdvancement.
+     * <p>This is a best-effort helper: textures are not available on the server, so the path cannot be verified.
+     * Some blocks (like stairs, slabs and fences) have no texture of their own, and names can change between
+     * Minecraft versions.
+     *
+     * @param material A block material.
+     * @return The texture path, like {@code textures/block/stone.png}.
+     * @throws IllegalArgumentException If the material is not a block, is air or is a legacy material.
+     */
+    @NotNull
+    public static String getBlockTexturePath(@NotNull Material material) {
+        Preconditions.checkNotNull(material, "Material is null.");
+        Preconditions.checkArgument(!material.name().startsWith("LEGACY_"), "Legacy materials are not supported.");
+        Preconditions.checkArgument(material.isBlock() && material != Material.AIR, "Material is not a block.");
+
+        String key = material.getKey().getKey();
+        // Blocks whose texture name differs from the material name
+        String texture = switch (key) {
+            case "grass_block" -> "grass_block_side";
+            case "tnt" -> "tnt_side";
+            case "crafting_table" -> "crafting_table_front";
+            case "furnace" -> "furnace_front";
+            case "pumpkin" -> "pumpkin_side";
+            case "melon" -> "melon_side";
+            case "quartz_block" -> "quartz_block_side";
+            case "snow_block" -> "snow";
+            case "magma_block" -> "magma";
+            default -> key;
+        };
+        return "textures/block/" + texture + ".png";
+    }
+
     @NotNull
     public static BaseComponent[] fromStringList(@NotNull List<String> list) {
         return fromStringList(null, list);
