@@ -32,7 +32,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
-import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -50,6 +49,7 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 import static com.fren_gor.ultimateAdvancementAPI.util.AdvancementKey.checkNamespace;
@@ -68,7 +68,7 @@ public final class AdvancementTab {
     private final String namespace;
     private final DatabaseManager databaseManager;
     private final Map<AdvancementKey, Advancement> advancements = new HashMap<>();
-    private final Map<Player, Set<MinecraftKeyWrapper>> players = new HashMap<>();
+    private final Map<Player, Set<MinecraftKeyWrapper>> players = new ConcurrentHashMap<>(); // Accessed by multiple threads on Folia
     private final AdvsUpdateRunnable updateManager;
 
     private RootAdvancement rootAdvancement;
@@ -501,8 +501,7 @@ public final class AdvancementTab {
     public void showTab(@NotNull Player player) {
         checkInitialisation();
         Preconditions.checkNotNull(player, "Player is null.");
-        if (!players.containsKey(player)) {
-            players.put(player, Collections.emptySet());
+        if (players.putIfAbsent(player, Collections.emptySet()) == null) {
             updateAdvancementsToTeam(player);
         }
     }
@@ -604,7 +603,7 @@ public final class AdvancementTab {
     @Contract(pure = true, value = "null -> false")
     public boolean isShownTo(Player player) {
         checkInitialisation();
-        return players.containsKey(player);
+        return player != null && players.containsKey(player);
     }
 
     /**
@@ -821,31 +820,39 @@ public final class AdvancementTab {
 
         private final Set<TeamProgression> advsToUpdate = new HashSet<>();
         private boolean scheduled = false;
-        private BukkitTask task;
 
-        public void schedule(@NotNull TeamProgression progression) {
-            if (!scheduled) {
-                scheduled = true;
-                task = Bukkit.getScheduler().runTaskLater(owningPlugin, this, 1L);
-            }
+        public synchronized void schedule(@NotNull TeamProgression progression) {
             advsToUpdate.add(progression);
+            if (!scheduled) {
+                AdvancementUtils.runSync(owningPlugin, 1L, this);
+                scheduled = true;
+            }
         }
 
-        public void dispose() {
-            if (task != null) {
-                task.cancel();
-                advsToUpdate.clear();
-                scheduled = false;
-            }
+        public synchronized void dispose() {
+            // The pending task isn't cancelled, run() does nothing once the tab is disposed
+            advsToUpdate.clear();
         }
 
         @Override
         public void run() {
+            if (disposed) {
+                return;
+            }
+
+            // Copy the teams, so that updates requested from now on are run in the next tick
+            final List<TeamProgression> toUpdate;
+            synchronized (this) {
+                toUpdate = new ArrayList<>(advsToUpdate);
+                advsToUpdate.clear();
+                scheduled = false;
+            }
+
             // Keep additional space for advancements that might be added by Advancement#onUpdate
             final int best = advancements.size() + 16;
             final Map<AdvancementWrapper, Integer> advs = Maps.newHashMapWithExpectedSize(best);
 
-            for (TeamProgression pro : advsToUpdate) {
+            for (TeamProgression pro : toUpdate) {
                 for (Advancement advancement : advancements.values()) {
                     advancement.onUpdate(pro, advs);
                 }
@@ -889,9 +896,6 @@ public final class AdvancementTab {
 
                 advs.clear();
             }
-            task = null;
-            advsToUpdate.clear();
-            scheduled = false;
         }
     }
 }
