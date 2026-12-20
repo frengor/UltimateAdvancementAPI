@@ -48,6 +48,7 @@
         <module>26_1_R2</module>
         <module>26_2_R1</module>
         <module>26_3_R1</module>
+        <module>26_4_R1</module>
         <module>Distribution</module>
         <module>DistributionMojangMapped</module>
     </modules>
