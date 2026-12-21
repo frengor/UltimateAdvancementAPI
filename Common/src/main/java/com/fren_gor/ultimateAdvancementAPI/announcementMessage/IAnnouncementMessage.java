@@ -1,7 +1,7 @@
 package com.fren_gor.ultimateAdvancementAPI.announcementMessage;
 
 import com.fren_gor.ultimateAdvancementAPI.advancement.Advancement;
-import net.md_5.bungee.api.chat.BaseComponent;
+import com.fren_gor.ultimateAdvancementAPI.chat.IComponent;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -28,8 +28,8 @@ public interface IAnnouncementMessage {
      * to send them, or {@code null} if no message should be shown to that player.
      * <p>If the same message should be displayed to every player, it is suggested to create it once and
      * return it for all the players, like in the following example:
-     * <pre> {@code default Function<Player, BaseComponent> getAnnouncementMessage(Advancement advancement, Player advancementCompleter) {
-     *   BaseComponent announcementMsg = ...; // Your announcement message
+     * <pre> {@code default Function<Player, IComponent> getAnnouncementMessage(Advancement advancement, Player advancementCompleter) {
+     *   IComponent announcementMsg = ...; // Your announcement message
      *   return player -> announcementMsg; // The same message will be displayed to every player
      * }}</pre>
      *
@@ -39,5 +39,5 @@ public interface IAnnouncementMessage {
      *     {@code null} can be returned instead if no message should be displayed to any player.
      */
     @Nullable
-    Function<@NotNull Player, @Nullable BaseComponent> getAnnouncementMessage(@NotNull Advancement advancement, @NotNull Player advancementCompleter);
+    Function<@NotNull Player, @Nullable IComponent> getAnnouncementMessage(@NotNull Advancement advancement, @NotNull Player advancementCompleter);
 }

@@ -1,7 +1,10 @@
 package com.fren_gor.ultimateAdvancementAPI.advancement.display;
 
+import com.fren_gor.ultimateAdvancementAPI.chat.IComponent;
+import com.fren_gor.ultimateAdvancementAPI.chat.IStyle;
+import com.fren_gor.ultimateAdvancementAPI.chat.bungeecord.BungeeCordComponent;
+import com.fren_gor.ultimateAdvancementAPI.chat.bungeecord.BungeeCordStyle;
 import com.fren_gor.ultimateAdvancementAPI.nms.wrappers.advancement.AdvancementFrameTypeWrapper;
-import com.fren_gor.ultimateAdvancementAPI.util.display.DefaultStyle;
 import net.md_5.bungee.api.ChatColor;
 import org.jetbrains.annotations.NotNull;
 
@@ -16,15 +19,15 @@ public enum AdvancementFrameType {
     /**
      * A frame with squared shape. The default style has color {@link ChatColor#GREEN}.
      */
-    TASK(AdvancementFrameTypeWrapper.TASK, new DefaultStyle(ChatColor.GREEN), "has made the advancement"),
+    TASK(AdvancementFrameTypeWrapper.TASK, BungeeCordStyle.of(ChatColor.GREEN), "has made the advancement"),
     /**
      * A frame with rounded top and bottom. The default style has color {@link ChatColor#GREEN}.
      */
-    GOAL(AdvancementFrameTypeWrapper.GOAL, new DefaultStyle(ChatColor.GREEN), "has reached the goal"),
+    GOAL(AdvancementFrameTypeWrapper.GOAL, BungeeCordStyle.of(ChatColor.GREEN), "has reached the goal"),
     /**
      * A frame with thorns at the corners. The default style has color {@link ChatColor#DARK_PURPLE}.
      */
-    CHALLENGE(AdvancementFrameTypeWrapper.CHALLENGE, new DefaultStyle(ChatColor.DARK_PURPLE), "has completed the challenge");
+    CHALLENGE(AdvancementFrameTypeWrapper.CHALLENGE, BungeeCordStyle.of(ChatColor.DARK_PURPLE), "has completed the challenge");
 
     /**
      * The {@code AdvancementFrameType} NMS wrapper.
@@ -34,18 +37,18 @@ public enum AdvancementFrameType {
     /**
      * The default title and description styles for announcement messages.
      */
-    private final DefaultStyle style;
+    private final IStyle style;
 
     /**
      * The message that should be sent when the advancement is granted.
      * <p><strong>Note:</strong> this is not the complete message.
      */
-    private final String chatText;
+    private final IComponent chatText;
 
-    AdvancementFrameType(@NotNull AdvancementFrameTypeWrapper wrapper, @NotNull DefaultStyle style, @NotNull String chatText) {
+    AdvancementFrameType(@NotNull AdvancementFrameTypeWrapper wrapper, @NotNull IStyle style, @NotNull String chatText) {
         this.wrapper = Objects.requireNonNull(wrapper);
         this.style = Objects.requireNonNull(style);
-        this.chatText = Objects.requireNonNull(chatText);
+        this.chatText = BungeeCordComponent.of(Objects.requireNonNull(chatText));
     }
 
     /**
@@ -82,7 +85,7 @@ public enum AdvancementFrameType {
      * @return The default title and description styles for announcement messages.
      */
     @NotNull
-    public DefaultStyle getStyle() {
+    public IStyle getStyle() {
         return style;
     }
 
@@ -93,7 +96,7 @@ public enum AdvancementFrameType {
      * @return The message that should be sent when the advancement is granted.
      */
     @NotNull
-    public String getChatText() {
+    public IComponent getChatText() {
         return chatText;
     }
 }

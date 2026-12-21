@@ -91,6 +91,32 @@
             <artifactId>ultimateadvancementapi-nms-common</artifactId>
             <version>${project.version}</version>
             <scope>compile</scope> <!-- ultimateadvancementapi-nms-distribution will be shaded into ultimateadvancementapi-shadeable module -->
+            <exclusions>
+                <exclusion>
+                    <groupId>net.kyori</groupId>
+                    <artifactId>adventure-api</artifactId>
+                </exclusion>
+
+                <exclusion>
+                    <groupId>net.kyori</groupId>
+                    <artifactId>adventure-key</artifactId>
+                </exclusion>
+
+                <exclusion>
+                    <groupId>net.kyori</groupId>
+                    <artifactId>adventure-text-serializer-gson</artifactId>
+                </exclusion>
+
+                <exclusion>
+                    <groupId>net.kyori</groupId>
+                    <artifactId>adventure-text-serializer-legacy</artifactId>
+                </exclusion>
+
+                <exclusion>
+                    <groupId>net.kyori</groupId>
+                    <artifactId>adventure-text-serializer-plain</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- SQLite is already bundled with Spigot, but not with SpigotAPI -->
@@ -131,6 +157,39 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
+                <configuration>
+                    <additionalDependencies>
+                        <additionalDependency>
+                            <groupId>net.kyori</groupId>
+                            <artifactId>adventure-api</artifactId>
+                            <version>${kyoriAdventureVersion}</version>
+                        </additionalDependency>
+
+                        <additionalDependency>
+                            <groupId>net.kyori</groupId>
+                            <artifactId>adventure-key</artifactId>
+                            <version>${kyoriAdventureVersion}</version>
+                        </additionalDependency>
+
+                        <additionalDependency>
+                            <groupId>net.kyori</groupId>
+                            <artifactId>adventure-text-serializer-gson</artifactId>
+                            <version>${kyoriAdventureVersion}</version>
+                        </additionalDependency>
+
+                        <additionalDependency>
+                            <groupId>net.kyori</groupId>
+                            <artifactId>adventure-text-serializer-legacy</artifactId>
+                            <version>${kyoriAdventureVersion}</version>
+                        </additionalDependency>
+
+                        <additionalDependency>
+                            <groupId>net.kyori</groupId>
+                            <artifactId>adventure-text-serializer-plain</artifactId>
+                            <version>${kyoriAdventureVersion}</version>
+                        </additionalDependency>
+                    </additionalDependencies>
+                </configuration>
             </plugin>
         </plugins>
     </build>
